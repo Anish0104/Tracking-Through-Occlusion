@@ -2,12 +2,14 @@
   "_comment": "Compute table for the report. infer_ms_per_video is measured by eval/measure_compute.py and must come from ONE machine (_machine below) to be comparable. train_s is wall-clock training seconds for one seed and must be supplied by whoever trained the model: python -m eval.measure_compute --train-s gru=4200. 0 means the model has no training phase; null means not recorded yet. Parameter counts come from the prediction files, not from here.",
   "_machine": "macOS-27.2.1, arm, python 3.14.2, numpy 2.5.5, torch 2.15.0, device cpu",
   "snn": {
-    "train_s": null,
-    "infer_ms_per_video": null
+    "train_s": 2683.3,
+    "infer_ms_per_video": null,
+    "_train_note": "mean of 3 seeds (2757, 2645, 2647 s) from checkpoints/snn_seed*.json history, device mps on Anish's machine"
   },
   "snn_reset": {
-    "train_s": null,
-    "infer_ms_per_video": null
+    "train_s": 2683.3,
+    "infer_ms_per_video": null,
+    "_train_note": "same trained weights as snn; the reset is an inference-time ablation"
   },
   "gru": {
     "train_s": null,
