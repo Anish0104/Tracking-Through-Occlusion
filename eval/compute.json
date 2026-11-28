@@ -1,5 +1,5 @@
 {
-  "_comment": "Compute table for the report. infer_ms_per_video is measured by eval/measure_compute.py and must come from ONE machine (_machine below) to be comparable. train_s is wall-clock training seconds for one seed and must be supplied by whoever trained the model: python -m eval.measure_compute --train-s gru=4200. 0 means the model has no training phase; null means not recorded yet. Parameter counts come from the prediction files, not from here.",
+  "_comment": "Compute table. train_s is wall-clock training seconds for one seed and is machine-dependent but reported as-is; 0 means the model has no training phase. infer_ms_per_video is only comparable across models when measured on ONE machine, so each entry may carry its own 'machine'; _machine is the fallback for entries without one. eval/measure_compute.py writes these. Parameter counts come from the prediction files.",
   "_machine": "macOS-27.2.1, arm, python 3.14.2, numpy 2.5.5, torch 2.15.0, device cpu",
   "snn": {
     "train_s": 2683.3,
@@ -12,17 +12,22 @@
     "_train_note": "same trained weights as snn; the reset is an inference-time ablation"
   },
   "gru": {
-    "train_s": null,
-    "infer_ms_per_video": null
+    "train_s": 607.5,
+    "_train_note": "mean of 3 seeds; 1822.6 s total across seeds 0-2 (Anuj)",
+    "infer_ms_per_video": 1.33,
+    "machine": "Anuj M4 Mac, device mps",
+    "_infer_note": "6.89 ms/video on the same machine's cpu"
   },
   "kalman": {
     "train_s": 0,
     "_train_note": "not trained; tuned on validation (baselines/tune_kalman.py)",
-    "infer_ms_per_video": 0.166
+    "infer_ms_per_video": 0.1663,
+    "machine": "macOS-27.2.1, arm, python 3.14.2, numpy 2.5.5, torch 2.15.0, device cpu"
   },
   "last_pos": {
     "train_s": 0,
     "_train_note": "nothing to fit",
-    "infer_ms_per_video": 0.1653
+    "infer_ms_per_video": 0.1688,
+    "machine": "macOS-27.2.1, arm, python 3.14.2, numpy 2.5.5, torch 2.15.0, device cpu"
   }
 }

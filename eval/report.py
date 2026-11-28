@@ -299,9 +299,14 @@ def compute_table(by_model, timings_path="eval/compute.json"):
     """Parameters, training time and inference time.
 
     Parameter counts come from the prediction files. Timings cannot: they are
-    measured on the machine that trained each model, so they are read from
-    ``eval/compute.json`` (written by whoever ran the training) and shown as
-    missing until that file is filled in.
+    measured on whichever machine trained or ran the model, so they are read
+    from ``eval/compute.json``.
+
+    Inference times are only comparable when they come from the same machine.
+    Each entry may carry its own ``machine`` (falling back to the file-level
+    ``_machine``); where more than one appears, the table labels every row and
+    says plainly that the column is not a like-for-like comparison, rather
+    than printing numbers that invite one.
     """
     timings = {}
     note = f"timings from {timings_path}"
@@ -311,15 +316,41 @@ def compute_table(by_model, timings_path="eval/compute.json"):
     else:
         note = (f"{timings_path} not found: fill it in with train_s / infer_ms_per_video "
                 f"per model, measured on one machine")
-    lines = ["compute", f"{'model':16s} {'params':>12s} {'train (s)':>11s} {'infer (ms/video)':>17s}"]
+    default_machine = timings.get("_machine")
+
+    # Which machine produced each inference number that exists?
+    machines = {}
+    for model in by_model:
+        t = timings.get(model, {})
+        if t.get("infer_ms_per_video") is not None:
+            machines[model] = t.get("machine") or default_machine or "unknown"
+    distinct = sorted(set(machines.values()))
+    tags = {m: chr(ord("a") + distinct.index(mach)) for m, mach in machines.items()} \
+        if len(distinct) > 1 else {}
+
+    header = f"{'model':16s} {'params':>12s} {'train (s)':>11s} {'infer (ms/video)':>17s}"
+    lines = ["compute", header]
     rows = {}
     for model, runs in by_model.items():
         params = next((r["n_params"] for r in runs if r["n_params"]), None)
         t = timings.get(model, {})
+        ms = t.get("infer_ms_per_video")
         rows[model] = {"n_params": params, "train_s": t.get("train_s"),
-                       "infer_ms_per_video": t.get("infer_ms_per_video")}
+                       "infer_ms_per_video": ms, "machine": machines.get(model)}
+        cell = _fmt(ms, 2)
+        if model in tags:
+            cell += f" [{tags[model]}]"
         lines.append(f"{model:16s} {(f'{params:,}' if params else '    -   '):>12s} "
-                     f"{_fmt(t.get('train_s'), 1, 11)} {_fmt(t.get('infer_ms_per_video'), 2, 17)}")
+                     f"{_fmt(t.get('train_s'), 1, 11)} {cell:>17s}")
+    if len(distinct) > 1:
+        lines.append("  inference times below are NOT comparable: they come from "
+                     "different machines.")
+        for mach in distinct:
+            lines.append(f"    [{chr(ord('a') + distinct.index(mach))}] {mach}")
+        lines.append("  Re-measure every model on one machine for a fair column: "
+                     "python -m eval.measure_compute --models ... ")
+    elif distinct:
+        lines.append(f"  (inference measured on: {distinct[0]})")
     lines.append(f"  ({note})")
     return "\n".join(lines), rows
 

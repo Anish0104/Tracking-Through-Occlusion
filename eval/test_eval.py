@@ -4,6 +4,7 @@ These check the metric definitions against hand-built cases where the right
 answer is known by construction, rather than only checking that the code runs.
 """
 
+import json
 import os
 
 import numpy as np
@@ -425,3 +426,41 @@ def test_compute_table_says_when_timings_are_missing(tmp_path):
     by_model = group_by_model(build_runs(labels, entries)["runs"])
     text, _ = compute_table(by_model, str(tmp_path / "nope.json"))
     assert "not found" in text
+
+
+def test_compute_table_flags_timings_from_different_machines(tmp_path):
+    """Inference times from two machines must not be presented as comparable."""
+    from eval.report import build_runs, compute_table, group_by_model
+    labels = load_labels("starter", n=8, seed=300)
+    preds = tmp_path / "preds"
+    make_fake_predictions(labels, models=("gru", "kalman"), seeds=(0,), out_dir=str(preds))
+    _, entries, _ = load_all(str(preds), source="starter", n=8, seed=300)
+    by_model = group_by_model(build_runs(labels, entries)["runs"])
+    timings = tmp_path / "compute.json"
+    timings.write_text(json.dumps({
+        "_machine": "machine B",
+        "gru": {"train_s": 1.0, "infer_ms_per_video": 1.33, "machine": "machine A"},
+        "kalman": {"train_s": 0, "infer_ms_per_video": 0.17},
+    }))
+    text, rows = compute_table(by_model, str(timings))
+    assert "NOT comparable" in text
+    assert "machine A" in text and "machine B" in text
+    assert rows["gru"]["machine"] == "machine A"
+    assert rows["kalman"]["machine"] == "machine B"      # falls back to _machine
+
+
+def test_compute_table_is_quiet_when_one_machine(tmp_path):
+    from eval.report import build_runs, compute_table, group_by_model
+    labels = load_labels("starter", n=8, seed=300)
+    preds = tmp_path / "preds"
+    make_fake_predictions(labels, models=("gru", "kalman"), seeds=(0,), out_dir=str(preds))
+    _, entries, _ = load_all(str(preds), source="starter", n=8, seed=300)
+    by_model = group_by_model(build_runs(labels, entries)["runs"])
+    timings = tmp_path / "compute.json"
+    timings.write_text(json.dumps({
+        "_machine": "one machine",
+        "gru": {"train_s": 1.0, "infer_ms_per_video": 1.33},
+        "kalman": {"train_s": 0, "infer_ms_per_video": 0.17},
+    }))
+    text, _ = compute_table(by_model, str(timings))
+    assert "NOT comparable" not in text and "one machine" in text
