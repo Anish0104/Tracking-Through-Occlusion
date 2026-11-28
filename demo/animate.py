@@ -78,7 +78,10 @@ def animate(labels, by_model, videos, out_path, fps=FPS, trail=True):
     n_panels = len(videos)
     T = frames_all.shape[1]
 
-    fig, axes = plt.subplots(1, n_panels, figsize=(3.6 * n_panels, 4.3), squeeze=False)
+    title_lines = (len(by_model) + 1) // 2          # two models per title line
+    fig, axes = plt.subplots(1, n_panels,
+                             figsize=(3.6 * n_panels, 4.3 + 0.22 * title_lines),
+                             squeeze=False)
     axes = axes[0]
     preds = {m: np.mean([r["pred"] for r in runs], axis=0) for m, runs in by_model.items()}
     errs = {m: np.mean([r["err"] for r in runs], axis=0) for m, runs in by_model.items()}
@@ -136,7 +139,8 @@ def animate(labels, by_model, videos, out_path, fps=FPS, trail=True):
         return changed
 
     fig.suptitle("Tracking through occlusion: model markers vs the true position", fontsize=10)
-    fig.tight_layout(rect=(0, 0, 1, 0.93))
+    # Leave room for the per-panel titles, which grow with the number of models.
+    fig.tight_layout(rect=(0, 0, 1, 0.97 - 0.035 * title_lines))
     anim = animation.FuncAnimation(fig, draw, frames=T, interval=1000 / fps, blit=False)
 
     os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
