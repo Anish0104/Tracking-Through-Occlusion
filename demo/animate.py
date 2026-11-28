@@ -78,7 +78,10 @@ def animate(labels, by_model, videos, out_path, fps=FPS, trail=True):
     n_panels = len(videos)
     T = frames_all.shape[1]
 
-    fig, axes = plt.subplots(1, n_panels, figsize=(3.6 * n_panels, 4.3), squeeze=False)
+    title_lines = (len(by_model) + 1) // 2          # two models per title line
+    fig, axes = plt.subplots(1, n_panels,
+                             figsize=(3.6 * n_panels, 4.3 + 0.22 * title_lines),
+                             squeeze=False)
     axes = axes[0]
     preds = {m: np.mean([r["pred"] for r in runs], axis=0) for m, runs in by_model.items()}
     errs = {m: np.mean([r["err"] for r in runs], axis=0) for m, runs in by_model.items()}
@@ -91,13 +94,15 @@ def animate(labels, by_model, videos, out_path, fps=FPS, trail=True):
                        extent=(0, SIZE, SIZE, 0), interpolation="nearest")
         true_line, = ax.plot([], [], color="#00ff88", lw=1.4, alpha=0.75,
                              label="true path", zorder=6)
-        true_dot, = ax.plot([], [], color="#00ff88", marker="o", ms=13, mfc="none", mew=2.4,
+        # Large hollow ring: a very accurate model sits at the same point, so
+        # the true marker has to frame it rather than cover it.
+        true_dot, = ax.plot([], [], color="#00ff88", marker="o", ms=22, mfc="none", mew=1.8,
                             ls="none", label="true", zorder=20)
         model_dots, model_trails = {}, {}
         for model in by_model:
             c, m, ls = style(model)
-            model_dots[model], = ax.plot([], [], color=c, marker=m, ms=7, ls="none",
-                                         label=model, mew=1.8, alpha=0.95, zorder=10)
+            model_dots[model], = ax.plot([], [], color=c, marker=m, ms=6.5, ls="none",
+                                         label=model, mew=1.6, alpha=0.95, zorder=10)
             model_trails[model], = ax.plot([], [], color=c, lw=1.0, alpha=0.55, ls=ls)
         title = ax.set_title("", fontsize=8.5)
         artists.append({"ax": ax, "vid": vid, "im": im, "true_line": true_line,
@@ -123,14 +128,19 @@ def animate(labels, by_model, videos, out_path, fps=FPS, trail=True):
                 if trail:
                     a["trails"][model].set_data(q[:t + 1, 0], q[:t + 1, 1])
                 bits.append(f"{model} {errs[model][vid][t]:.1f}")
+            # Two models per line keeps the title inside its panel once four
+            # or five models are shown.
+            per_line = 2
+            rows_ = ["  ".join(bits[i:i + per_line]) for i in range(0, len(bits), per_line)]
             a["title"].set_text(f"video {vid}  t={t:02d}  {state}\n"
-                                + "  ".join(bits) + "  (px error)")
+                                + "\n".join(rows_) + "  (px error)")
             changed += [a["im"], a["true_line"], a["true_dot"], a["title"]]
             changed += list(a["dots"].values()) + list(a["trails"].values())
         return changed
 
     fig.suptitle("Tracking through occlusion: model markers vs the true position", fontsize=10)
-    fig.tight_layout(rect=(0, 0, 1, 0.93))
+    # Leave room for the per-panel titles, which grow with the number of models.
+    fig.tight_layout(rect=(0, 0, 1, 0.97 - 0.035 * title_lines))
     anim = animation.FuncAnimation(fig, draw, frames=T, interval=1000 / fps, blit=False)
 
     os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
