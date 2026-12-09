@@ -1,0 +1,139 @@
+Tracking Through Occlusion - evaluation
+data: generator_test_s300_v1 (1000 videos, 40 frames, source generator)
+files: 8 prediction file(s) in preds/
+durations present: [0, 2, 4, 8, 12] (* = 12 is extrapolation, never trained on)
+aggregation: mean per video, then over videos; success and recovery at 5 px
+
+==============================================================================
+1. error (px) by visibility category, and success at 5 px
+==============================================================================
+model             seed   overall   visible   partial    hidden    <=5px   recov   never
+snn                  0     2.524     2.558     2.655     2.302    92.7%    0.20    1.3%
+snn                  1     2.273     2.537     1.951     1.717    95.7%    0.08    0.4%
+snn                  2     2.405     2.432     2.504     2.203    93.7%    0.19    0.5%
+  mean +/- sd        3 2.40+-0.13 2.51+-0.07 2.37+-0.37 2.07+-0.31
+snn_reset            0     5.413     4.449     6.167    11.036    62.1%    2.53   48.1%
+snn_reset            1     5.771     4.580     7.011    11.635    64.8%    2.57   40.6%
+snn_reset            2     5.317     4.052     6.530    11.242    62.5%    2.99   40.1%
+  mean +/- sd        3 5.50+-0.24 4.36+-0.27 6.57+-0.42 11.30+-0.30
+kalman               0     0.297     0.103     0.533     0.815    99.9%    0.00    0.0%
+last_pos             0     1.321     0.116     1.334     6.349    91.0%    0.00    0.0%
+
+==============================================================================
+2. by hidden duration
+==============================================================================
+all-frame error (px)
+model                      d=0           d=2           d=4           d=8         d=12*
+snn               2.160+-0.137  2.264+-0.162  2.290+-0.163  2.441+-0.140  2.851+-0.050
+snn_reset         2.160+-0.137  5.318+-0.208  5.748+-0.367  6.651+-0.407  7.637+-0.458
+kalman                   0.097         0.201         0.253         0.395         0.539
+last_pos                 0.116         0.610         0.914         1.827         3.135
+
+hidden-frame error (px)
+model                      d=0           d=2           d=4           d=8         d=12*
+snn                        -    1.828+-0.415  1.852+-0.297  2.052+-0.254  2.562+-0.301
+snn_reset                  -   11.753+-0.048 11.054+-0.151 10.898+-0.363 11.515+-0.742
+kalman                     -           0.556         0.651         0.958         1.091
+last_pos                   -           4.018         5.054         7.156         9.146
+
+success rate (<= 5 px)
+model                      d=0           d=2           d=4           d=8         d=12*
+snn               95.8%+-0.010  95.5%+-0.012  95.5%+-0.015  94.1%+-0.020  89.3%+-0.023
+snn_reset         95.8%+-0.010  61.6%+-0.027  59.3%+-0.019  51.6%+-0.020  47.2%+-0.014
+kalman                  100.0%        100.0%        100.0%        100.0%         99.5%
+last_pos                100.0%         99.7%         95.2%         85.1%         75.3%
+
+recovery delay (frames, recovered videos)
+model                      d=0           d=2           d=4           d=8         d=12*
+snn                        -      0.18+-0.10    0.10+-0.08    0.14+-0.11    0.20+-0.09
+snn_reset                  -      3.94+-0.61    3.20+-0.08    2.44+-0.29    1.29+-0.23
+kalman                     -            0.00          0.00          0.00          0.00
+last_pos                   -            0.00          0.00          0.00          0.00
+
+never recovered
+model                      d=0           d=2           d=4           d=8         d=12*
+snn                        -     0.7%+-0.006          0.0%   0.7%+-0.008   1.5%+-0.010
+snn_reset                  -    45.2%+-0.066  43.7%+-0.058  39.1%+-0.055  43.5%+-0.043
+kalman                     -            0.0%          0.0%          0.0%          0.0%
+last_pos                   -            0.0%          0.0%          0.0%          0.0%
+
+==============================================================================
+3. recovery
+==============================================================================
+recovery: error <= threshold for 3 frames in a row after full reappearance
+model             delay@5px  never@5px  delay@1.0px  never@1.0px
+snn                    0.16       0.7%         4.58        84.8%
+snn_reset              2.70      42.9%         6.10        96.9%
+kalman                 0.00       0.0%         0.00         0.0%
+last_pos               0.00       0.0%         0.00         0.0%
+
+==============================================================================
+4. bootstrap confidence intervals
+==============================================================================
+hidden-frame error with 95% bootstrap CI over videos
+model              mean px               95% CI  videos
+snn                  2.074       [2.024, 2.123]     799
+snn_reset           11.304     [10.977, 11.630]     799
+kalman               0.815       [0.770, 0.861]     799
+last_pos             6.349       [6.205, 6.495]     799
+
+overall-frame error with 95% bootstrap CI over videos
+model              mean px               95% CI  videos
+snn                  2.401       [2.370, 2.433]    1000
+snn_reset            5.500       [5.352, 5.644]    1000
+kalman               0.297       [0.282, 0.313]    1000
+last_pos             1.321       [1.254, 1.386]    1000
+
+==============================================================================
+5. paired comparisons
+==============================================================================
+paired per-video difference in hidden-frame error vs last_pos (95% bootstrap CI, 10000 resamples)
+model              diff px               95% CI   better      n  resolved
+snn                 -4.275     [-4.413, -4.137]    99.7%    799       yes
+snn_reset            4.955       [4.593, 5.314]    19.3%    799       yes
+kalman              -5.534     [-5.673, -5.395]   100.0%    799       yes
+
+paired per-video difference in overall-frame error vs last_pos (95% bootstrap CI, 10000 resamples)
+model              diff px               95% CI   better      n  resolved
+snn                  1.080       [1.022, 1.141]    15.7%   1000       yes
+snn_reset            4.180       [4.067, 4.293]     0.0%   1000       yes
+kalman              -1.024     [-1.080, -0.964]    96.5%   1000       yes
+
+state-reset ablation (does the recurrent state help?)
+paired per-video difference in hidden-frame error vs snn_reset (95% bootstrap CI, 10000 resamples)
+model              diff px               95% CI   better      n  resolved
+snn                 -9.230     [-9.541, -8.917]    99.7%    799       yes
+
+==============================================================================
+6. motion type
+==============================================================================
+hidden-frame error by motion type (constant 534 videos, smooth 466)
+model              constant     smooth    ratio
+snn                   2.027      2.124     1.05
+snn_reset            11.169     11.448     1.02
+kalman                0.466      1.186     2.55
+last_pos              6.308      6.393     1.01
+
+==============================================================================
+7. spiking activity
+==============================================================================
+spiking activity (98,432 spiking neurons)
+model             seed  spikes/frame  spikes/neuron/frame
+snn                  0        1311.7              0.01333
+snn                  1        2436.0              0.02475
+snn                  2        1488.2              0.01512
+snn_reset            0        1209.2              0.01228
+snn_reset            1        2201.8              0.02237
+snn_reset            2        1356.0              0.01378
+
+==============================================================================
+8. compute
+==============================================================================
+compute
+model                  params   train (s)  infer (ms/video)
+snn                 1,070,274      2683.3              8.28
+snn_reset           1,070,274      2683.3              8.32
+kalman                   -            0.0              0.17
+last_pos                 -            0.0              0.17
+  (inference measured on: macOS-26.7.1, arm, python 3.14.3, numpy 2.5.5, torch 2.15.0, device cpu)
+  (timings from eval/compute.json)

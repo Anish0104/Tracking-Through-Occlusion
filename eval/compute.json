@@ -1,15 +1,17 @@
 {
   "_comment": "Compute table. train_s is wall-clock training seconds for one seed and is machine-dependent but reported as-is; 0 means the model has no training phase. infer_ms_per_video is only comparable across models when measured on ONE machine, so each entry may carry its own 'machine'; _machine is the fallback for entries without one. eval/measure_compute.py writes these. Parameter counts come from the prediction files.",
-  "_machine": "macOS-27.2.1, arm, python 3.14.2, numpy 2.5.5, torch 2.15.0, device cpu",
+  "_machine": "macOS-26.7.1, arm, python 3.14.3, numpy 2.5.5, torch 2.15.0, device cpu",
   "snn": {
     "train_s": 2683.3,
-    "infer_ms_per_video": null,
-    "_train_note": "mean of 3 seeds (2757, 2645, 2647 s) from checkpoints/snn_seed*.json history, device mps on Anish's machine"
+    "infer_ms_per_video": 8.283,
+    "_train_note": "mean of 3 seeds (2757, 2645, 2647 s) from checkpoints/snn_seed*.json history, device mps on Anish's machine",
+    "machine": "macOS-26.7.1, arm, python 3.14.3, numpy 2.5.5, torch 2.15.0, device cpu"
   },
   "snn_reset": {
     "train_s": 2683.3,
-    "infer_ms_per_video": null,
-    "_train_note": "same trained weights as snn; the reset is an inference-time ablation"
+    "infer_ms_per_video": 8.318,
+    "_train_note": "same trained weights as snn; the reset is an inference-time ablation",
+    "machine": "macOS-26.7.1, arm, python 3.14.3, numpy 2.5.5, torch 2.15.0, device cpu"
   },
   "gru": {
     "train_s": 607.5,
@@ -21,13 +23,13 @@
   "kalman": {
     "train_s": 0,
     "_train_note": "not trained; tuned on validation (baselines/tune_kalman.py)",
-    "infer_ms_per_video": 0.1663,
-    "machine": "macOS-27.2.1, arm, python 3.14.2, numpy 2.5.5, torch 2.15.0, device cpu"
+    "infer_ms_per_video": 0.173,
+    "machine": "macOS-26.7.1, arm, python 3.14.3, numpy 2.5.5, torch 2.15.0, device cpu"
   },
   "last_pos": {
     "train_s": 0,
     "_train_note": "nothing to fit",
-    "infer_ms_per_video": 0.1688,
-    "machine": "macOS-27.2.1, arm, python 3.14.2, numpy 2.5.5, torch 2.15.0, device cpu"
+    "infer_ms_per_video": 0.171,
+    "machine": "macOS-26.7.1, arm, python 3.14.3, numpy 2.5.5, torch 2.15.0, device cpu"
   }
 }
